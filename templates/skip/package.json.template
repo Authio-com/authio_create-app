@@ -6,6 +6,6 @@
   "dependencies": {
     "@useauthio/node": "^0.7.1",
     "@useauthio/react": "^0.3.1",
-    "@useauthio/nextjs": "^0.8.1"
+    "@useauthio/nextjs": "^0.9.1"
   }
 }
