@@ -6,7 +6,6 @@ A bare-bones Authio integration starter. SDKs are installed; you bring the frame
 
 ```bash
 pnpm install
-cp .env.example .env.local
 ```
 
 Then build whatever you want — the SDKs are ready:

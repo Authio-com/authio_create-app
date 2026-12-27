@@ -1,22 +1,17 @@
 import type { Handle } from "@sveltejs/kit";
 import { redirect } from "@sveltejs/kit";
-import { verifySessionCookie } from "@useauthio/svelte/server";
-import { env as publicEnv } from "$env/dynamic/public";
+import { SESSION_COOKIE, verifyToken } from "$lib/server/authio";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/api/me"];
+const PROTECTED_PREFIXES = ["/dashboard"];
 
 export const handle: Handle = async ({ event, resolve }) => {
-  const token = event.cookies.get("authio_session");
-  event.locals.session = token
-    ? await verifySessionCookie(token, {
-        apiUrl: publicEnv.PUBLIC_AUTHIO_API_URL,
-      })
-    : null;
+  const token = event.cookies.get(SESSION_COOKIE);
+  event.locals.session = token ? await verifyToken(token) : null;
 
   if (isProtected(event.url.pathname) && !event.locals.session) {
     throw redirect(
       303,
-      `/sign-in?redirect_url=${encodeURIComponent(event.url.pathname)}`,
+      `/sign-in?next=${encodeURIComponent(event.url.pathname + event.url.search)}`,
     );
   }
 

@@ -7,40 +7,41 @@ JWTs against Authio's JWKS, and `authenticate_authio!` gates protected actions.
 
 ```bash
 bundle install
-cp .env.example .env
-# Replace AUTHIO_SECRET_KEY with a real sk_test_ key from your dashboard.
-# Generate a SECRET_KEY_BASE: bundle exec rails secret
 bin/rails server
 ```
 
 Then open:
 
 - http://localhost:3000/ — public landing
-- http://localhost:3000/auth/sign-in — magic-link sign-in
+- http://localhost:3000/auth/sign-in — sign-in
 - http://localhost:3000/dashboard — protected; `authenticate_authio!` enforces auth
 - http://localhost:3000/api/me — JSON returning the verified session
 
-## What this scaffold does
+## Before you sign in
 
-- `config/initializers/authio.rb` — configures the `Authio::Client` singleton
-  from env vars (`AUTHIO_SECRET_KEY`, `AUTHIO_API_URL`, `AUTHIO_PUBLISHABLE_KEY`).
-- `app/controllers/concerns/authio_authentication.rb` — exposes
-  `authenticate_authio!` (before-action) and `authio_session` (helper) that
-  read the `authio_session` HTTP-only cookie and verify it via the gem.
-- `app/controllers/sessions_controller.rb` — renders the sign-in form,
-  consumes `?access_token=…` from auth-core, and stamps the cookie.
-- `app/controllers/dashboard_controller.rb` — protected with
-  `before_action :authenticate_authio!`.
-- `config/routes.rb` — wires the routes.
+1. Put your project ID in `.env` (`AUTHIO_PROJECT_ID`). It is in the [dashboard](https://dashboard.authio.com).
+2. Allow `http://localhost:3000/auth/callback` under [Redirect URIs](https://dashboard.authio.com/developer/redirects). Authio only sends people back to addresses you allow.
+
+## How sign-in works
+
+`SessionsController#start` sends the browser to Authio's hosted sign-in page with a random value kept
+in a cookie. Authio sends it back with a one-time code. `SessionsController#callback` checks the random
+value, swaps the code for a token on the server, and stores it in an HTTP-only
+cookie.
+
+Access tokens are short-lived. When one runs out, the next protected page goes
+through sign-in again, which returns straight away while the Authio session is
+still open.
 
 ## Env vars
 
-| Variable                 | Required | Notes                                       |
-| ------------------------ | -------- | ------------------------------------------- |
-| `AUTHIO_PUBLISHABLE_KEY` | yes      | Browser-safe `pk_` key.                     |
-| `AUTHIO_API_URL`         | optional | Auth-core base URL. Defaults to production. |
-| `AUTHIO_SECRET_KEY`      | optional | Only needed for management API calls.       |
-| `SECRET_KEY_BASE`        | yes      | Rails secret. Generate with `rails secret`. |
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `AUTHIO_PROJECT_ID` | yes | Tokens for any other project are refused. |
+| `AUTHIO_API_URL` | optional | Defaults to `https://identity.authio.com`. |
+| `AUTHIO_SIGN_IN_URL` | optional | Hosted sign-in page. Set it for your own sign-in domain. |
+| `AUTHIO_SECRET_KEY` | optional | Only to call the management API. |
+| `SECRET_KEY_BASE` | yes | Generated for you in `.env`. Use another in production: `rails secret`. |
 
 ## Requirements
 

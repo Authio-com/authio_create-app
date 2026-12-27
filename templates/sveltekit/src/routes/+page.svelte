@@ -6,13 +6,13 @@
 <p>This SvelteKit starter is wired to Authio.</p>
 
 {#if $authio.session}
-  <p>
+  <div>
     Signed in as <code>{$authio.session.userId}</code>.
     <a href="/dashboard">Open dashboard</a> ·
     <form method="POST" action="/api/auth/sign-out" style="display: inline;">
       <button type="submit">Sign out</button>
     </form>
-  </p>
+  </div>
 {:else}
   <ul>
     <li><a href="/sign-in">Sign in</a></li>

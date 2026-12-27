@@ -2,19 +2,18 @@ import { createApp } from "vue";
 import { createAuthio, createAuthioRouterGuard } from "@useauthio/vue";
 import { createRouter, createWebHistory } from "vue-router";
 import App from "./App.vue";
+import { apiUrl, projectId } from "./authio";
+import AuthCallback from "./views/AuthCallback.vue";
+import Dashboard from "./views/Dashboard.vue";
 import Home from "./views/Home.vue";
 import SignInView from "./views/SignIn.vue";
-import Dashboard from "./views/Dashboard.vue";
-
-const apiUrl =
-  import.meta.env.VITE_AUTHIO_API_URL ?? "https://auth-api.authio.com";
-const projectId = import.meta.env.VITE_AUTHIO_PROJECT_ID ?? "proj_REPLACE_ME";
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: "/", component: Home },
     { path: "/sign-in", component: SignInView },
+    { path: "/auth/callback", component: AuthCallback },
     {
       path: "/dashboard",
       component: Dashboard,
@@ -24,7 +23,9 @@ const router = createRouter({
 });
 
 const app = createApp(App);
-app.use(createAuthio({ apiUrl, projectId }));
-router.beforeEach(createAuthioRouterGuard({ signInPath: "/sign-in" }));
+app.use(createAuthio({ apiUrl, projectId, jwtIssuer: apiUrl }));
+router.beforeEach(
+  createAuthioRouterGuard({ signInPath: "/sign-in", returnToParam: "next" }),
+);
 app.use(router);
 app.mount("#app");

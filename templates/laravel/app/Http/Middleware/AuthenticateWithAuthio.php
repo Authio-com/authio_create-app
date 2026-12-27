@@ -32,8 +32,6 @@ class AuthenticateWithAuthio
 
     private function redirectToSignIn(Request $request): Response
     {
-        $redirect = urlencode($request->fullUrl());
-
-        return redirect("/auth/sign-in?redirect_url={$redirect}");
+        return redirect('/auth/sign-in?next='.urlencode($request->getRequestUri()));
     }
 }

@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { SignedIn, SignedOut } from "@useauthio/vue";
 import { RouterLink } from "vue-router";
-import SignInForm from "../components/SignInForm.vue";
+import SignInButton from "../components/SignInButton.vue";
 </script>
 
 <template>
   <main>
     <SignedOut>
       <p>You are signed out. Try signing in below.</p>
-      <SignInForm />
+      <SignInButton />
     </SignedOut>
     <SignedIn>
       <p>

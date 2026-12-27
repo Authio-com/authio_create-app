@@ -14,7 +14,7 @@ export default function Index() {
       <h1>Welcome to %PROJECT_NAME%</h1>
       <p>This Remix starter is wired to Authio.</p>
       {session ? (
-        <p>
+        <div>
           Signed in as <code>{session.userId}</code> ·{" "}
           <Link to="/dashboard">Dashboard</Link> ·{" "}
           <form
@@ -24,7 +24,7 @@ export default function Index() {
           >
             <button type="submit">Sign out</button>
           </form>
-        </p>
+        </div>
       ) : (
         <ul>
           <li>

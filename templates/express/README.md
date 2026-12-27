@@ -6,8 +6,7 @@ Express + Authio starter. Bearer-token verification on `/me` and `/me/membership
 
 ```bash
 pnpm install
-cp .env.example .env
-# replace AUTHIO_SECRET_KEY with a real sk_test_ key from your dashboard
+# put your project ID and secret key in .env
 pnpm dev
 ```
 
@@ -15,7 +14,7 @@ Then exercise:
 
 ```bash
 curl http://localhost:4000/                   # health check
-curl http://localhost:4000/me \\
+curl http://localhost:4000/me \
   -H 'Authorization: Bearer <Authio access JWT>'
 ```
 

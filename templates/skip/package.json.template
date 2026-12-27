@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@useauthio/node": "^0.1.0-alpha.0",
-    "@useauthio/react": "^0.1.0-alpha.0",
-    "@useauthio/nextjs": "^0.1.0-alpha.0"
+    "@useauthio/node": "^0.7.1",
+    "@useauthio/react": "^0.3.1",
+    "@useauthio/nextjs": "^0.8.1"
   }
 }

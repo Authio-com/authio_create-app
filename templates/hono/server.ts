@@ -3,8 +3,10 @@ import { serve } from "@hono/node-server";
 import { Authio, AuthioError } from "@useauthio/node";
 
 const authio = new Authio({
-  apiKey: process.env.AUTHIO_SECRET_KEY!,
-  apiUrl: process.env.AUTHIO_API_URL,
+  apiKey: process.env.AUTHIO_SECRET_KEY,
+  // Tokens issued for any other project are refused.
+  projectId: process.env.AUTHIO_PROJECT_ID,
+  jwtIssuer: process.env.AUTHIO_API_URL,
 });
 
 const app = new Hono();

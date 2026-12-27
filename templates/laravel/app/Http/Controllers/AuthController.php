@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use Authio\Authio;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -15,27 +18,51 @@ class AuthController extends Controller
     public function signInForm(Request $request): View
     {
         return view('auth.sign-in', [
-            'publishable_key' => env('AUTHIO_PUBLISHABLE_KEY', ''),
-            'api_url' => env('AUTHIO_API_URL', 'https://api.authio.com'),
-            'redirect_url' => $request->query('redirect_url', '/dashboard'),
+            'next' => $this->safeRedirectPath($request->query('next')),
+            'failed' => $request->has('failed'),
         ]);
     }
 
-    public function callback(Request $request)
+    /** Send the browser to the hosted sign-in page. */
+    public function start(Request $request): RedirectResponse
     {
-        $token = $request->query('access_token');
-        $redirect = $this->safeRedirectPath($request->query('redirect'));
-        if (! $token) {
-            return $this->signInError($request, 'missing_token');
+        // Kept in the session so the callback only accepts a sign-in that
+        // this browser started.
+        $state = Str::random(64);
+        $request->session()->put('authio_state', $state);
+
+        return redirect()->away(config('authio.sign_in_url').'/?'.http_build_query([
+            'project_id' => config('authio.project_id'),
+            'redirect_uri' => route('auth.callback'),
+            'client_state_nonce' => $state,
+            'next' => $this->safeRedirectPath($request->query('next')),
+        ]));
+    }
+
+    /** Swap the one-time code for a token and start the app session. */
+    public function callback(Request $request): RedirectResponse
+    {
+        $state = $request->session()->pull('authio_state');
+        $returned = $request->query('client_state_nonce');
+        $code = $request->query('code');
+        if (! is_string($state) || ! is_string($returned) || ! is_string($code) || ! hash_equals($state, $returned)) {
+            return $this->signInFailed();
         }
-        $session = $this->authio->verifyToken($token);
-        if ($session === null) {
-            return $this->signInError($request, 'invalid_token');
+
+        $response = rescue(fn () => $this->api()->post('/v1/auth/session-handoff/exchange', [
+            'code' => $code,
+            'redirect_uri' => route('auth.callback'),
+            'client_state_nonce' => $state,
+        ]));
+        $token = $response?->successful() ? $response->json('access_token') : null;
+        if (! is_string($token) || $this->authio->verifyToken($token) === null) {
+            return $this->signInFailed();
         }
-        return redirect($redirect)->cookie(
+
+        return redirect($this->safeRedirectPath($request->query('next')))->cookie(
             'authio_session',
             $token,
-            (int) (env('SESSION_LIFETIME', 480)),
+            (int) config('session.lifetime'),
             '/',
             null,
             $request->isSecure(),
@@ -45,15 +72,34 @@ class AuthController extends Controller
         );
     }
 
-    public function signOut()
+    public function signOut(Request $request): RedirectResponse
     {
+        $token = $request->cookie('authio_session');
+        if (is_string($token)) {
+            // End the Authio session too, so the next sign-in asks again.
+            rescue(fn () => $this->api()->withToken($token)->post('/v1/auth/sign-out'));
+        }
+
         return redirect('/')->withCookie(cookie()->forget('authio_session'));
     }
 
-    private function safeRedirectPath(?string $value): string
+    private function api()
+    {
+        return Http::baseUrl(config('authio.api_url'))
+            ->withHeaders(['X-Authio-Project' => config('authio.project_id')])
+            ->acceptJson()
+            ->timeout(10);
+    }
+
+    private function signInFailed(): RedirectResponse
+    {
+        return redirect('/auth/sign-in?failed=1');
+    }
+
+    private function safeRedirectPath(mixed $value): string
     {
         if (
-            ! $value ||
+            ! is_string($value) ||
             ! str_starts_with($value, '/') ||
             str_starts_with($value, '//') ||
             str_contains($value, '\\') ||
@@ -63,26 +109,5 @@ class AuthController extends Controller
         }
 
         return $value;
-    }
-
-    /**
-     * Carry the error code across the bounce in a short-lived cookie
-     * instead of ?error= — query-string error codes leak into browser
-     * history, access logs, and Referer headers. Read (and clear) the
-     * authio_signin_flash cookie on the sign-in page.
-     */
-    private function signInError(Request $request, string $code)
-    {
-        return redirect('/auth/sign-in')->cookie(
-            'authio_signin_flash',
-            $code,
-            1, // minutes
-            '/',
-            null,
-            $request->isSecure(),
-            false, // not HttpOnly so the page's JS can read + clear it
-            false,
-            'lax'
-        );
     }
 }

@@ -6,8 +6,6 @@ Next.js 15 + Authio starter. Edge middleware verifies sessions; `auth()` helper 
 
 ```bash
 pnpm install
-cp .env.example .env.local
-# replace AUTHIO_SECRET_KEY with a real sk_test_ from your dashboard
 pnpm dev
 ```
 
@@ -17,6 +15,11 @@ Then open:
 - http://localhost:3000/sign-in — starts the cookie-bound Authio sign-in flow
 - http://localhost:3000/dashboard — protected; reads the session via `auth()`
 - http://localhost:3000/api/me — Route Handler returning the verified session JSON
+
+## Before you sign in
+
+1. Put your project ID in `.env` (`AUTHIO_PROJECT_ID`). It is in the [dashboard](https://dashboard.authio.com).
+2. Allow `http://localhost:3000/api/auth/callback` under [Redirect URIs](https://dashboard.authio.com/developer/redirects). Authio only sends people back to addresses you allow.
 
 ## What this scaffold does
 

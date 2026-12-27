@@ -9,40 +9,40 @@ client tree.
 
 ```bash
 pnpm install
-cp .env.example .env
-# Replace AUTHIO_SECRET_KEY with a real sk_test_ key from your dashboard.
 pnpm dev
 ```
 
 Then open:
 
 - http://localhost:5173/ — public landing
-- http://localhost:5173/sign-in — magic-link sign-in
+- http://localhost:5173/sign-in — sign-in
 - http://localhost:5173/dashboard — protected; reads `locals.session`
 - http://localhost:5173/api/me — JSON endpoint returning the verified session
 
-## What this scaffold does
+## Before you sign in
 
-- `src/hooks.server.ts` — reads the `authio_session` cookie, verifies it with
-  `@useauthio/svelte/server` (a thin wrapper over `@useauthio/node` JWKS verification),
-  and assigns `event.locals.session`. Redirects to `/sign-in` for protected
-  paths when the session is missing.
-- `src/routes/sign-in/+page.svelte` — calls `auth.authio.com`'s
-  `/v1/auth/magic-link/start` directly from the browser using the publishable
-  key. The callback URL routes to `/api/auth/callback`.
-- `src/routes/api/auth/callback/+server.ts` — consumes the `?access_token=…`
-  from auth-core, verifies it, and stamps an HTTP-only `authio_session` cookie.
-- `src/routes/dashboard/+page.server.ts` — guards the page server-side.
-- `src/lib/stores/user.ts` — writable Svelte store keyed off the session data
-  loaded in `+layout.server.ts`. Use this in any `.svelte` file.
+1. Put your project ID in `.env` (`AUTHIO_PROJECT_ID`). It is in the [dashboard](https://dashboard.authio.com).
+2. Allow `http://localhost:5173/api/auth/callback` under [Redirect URIs](https://dashboard.authio.com/developer/redirects). Authio only sends people back to addresses you allow.
+
+## How sign-in works
+
+`src/routes/api/auth/sign-in` sends the browser to Authio's hosted sign-in page with a random value kept
+in a cookie. Authio sends it back with a one-time code. `src/routes/api/auth/callback` checks the random
+value, swaps the code for a token on the server, and stores it in an HTTP-only
+cookie.
+
+Access tokens are short-lived. When one runs out, the next protected page goes
+through sign-in again, which returns straight away while the Authio session is
+still open.
 
 ## Env vars
 
-| Variable                          | Required | Notes                                          |
-| --------------------------------- | -------- | ---------------------------------------------- |
-| `PUBLIC_AUTHIO_PUBLISHABLE_KEY`   | yes      | Browser-safe key. Starts with `pk_`.           |
-| `PUBLIC_AUTHIO_API_URL`           | optional | Auth-core base URL. Defaults to production.    |
-| `AUTHIO_SECRET_KEY`               | optional | Only required if you call the management API. |
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `AUTHIO_PROJECT_ID` | yes | Tokens for any other project are refused. |
+| `AUTHIO_API_URL` | optional | Defaults to `https://identity.authio.com`. |
+| `AUTHIO_SIGN_IN_URL` | optional | Hosted sign-in page. Set it for your own sign-in domain. |
+| `AUTHIO_SECRET_KEY` | optional | Only to call the management API. |
 
 ## Docs
 

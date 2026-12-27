@@ -2,11 +2,11 @@
 <p>This Rails starter is wired to Authio.</p>
 
 <% if @session %>
-  <p>
+  <div>
     Signed in as <code><%= @session.user_id %></code> ·
     <%= link_to "Dashboard", dashboard_path %> ·
     <%= button_to "Sign out", sign_out_path, method: :delete, form: { style: "display:inline" } %>
-  </p>
+  </div>
 <% else %>
   <ul>
     <li><%= link_to "Sign in", sign_in_path %></li>

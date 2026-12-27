@@ -1,17 +1,13 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, Routes, Route, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
 import {
-  useAuthio,
-  useAuthioRequired,
-  SignedIn,
-  SignedOut,
-  signInWithMagicLink,
-  signInWithPasskey,
-} from "@useauthio/react";
-
-const apiUrl =
-  import.meta.env.VITE_AUTHIO_API_URL ?? "https://auth-api.authio.com";
-const projectId = import.meta.env.VITE_AUTHIO_PROJECT_ID ?? "proj_REPLACE_ME";
+  Link,
+  Routes,
+  Route,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
+import { useAuthio, SignedIn, SignedOut } from "@useauthio/react";
+import { completeSignIn, startSignIn } from "./authio";
 
 export function App() {
   return (
@@ -60,121 +56,61 @@ function Home() {
 }
 
 function SignIn() {
-  const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
-    "idle",
-  );
-  const [error, setError] = useState<string | null>(null);
-  const navigate = useNavigate();
-  const { handleSignInResult } = useAuthio();
-
-  async function handleMagicLink(e: FormEvent) {
-    e.preventDefault();
-    setStatus("sending");
-    setError(null);
-    try {
-      await signInWithMagicLink({
-        apiUrl,
-        projectId,
-        email,
-        redirectUri: window.location.origin + "/auth/callback",
-      });
-      setStatus("sent");
-    } catch (err) {
-      setStatus("error");
-      setError(err instanceof Error ? err.message : "unknown error");
-    }
-  }
-
-  async function handlePasskey() {
-    setStatus("sending");
-    setError(null);
-    try {
-      const result = await signInWithPasskey({ apiUrl, projectId, email });
-      await handleSignInResult(result);
-      navigate("/dashboard");
-    } catch (err) {
-      setStatus("error");
-      setError(err instanceof Error ? err.message : "unknown error");
-    }
-  }
-
+  const [params] = useSearchParams();
   return (
-    <form onSubmit={handleMagicLink} style={{ display: "grid", gap: "1rem" }}>
-      <label>
-        Email
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          style={{
-            display: "block",
-            width: "100%",
-            padding: "0.5rem",
-            marginTop: "0.25rem",
-          }}
-        />
-      </label>
-      <div style={{ display: "flex", gap: "0.5rem" }}>
-        <button type="submit" disabled={status === "sending"}>
-          {status === "sending"
-            ? "Sending..."
-            : status === "sent"
-              ? "Sent — check your email"
-              : "Send magic link"}
-        </button>
-        <button type="button" onClick={handlePasskey} disabled={!email}>
-          Sign in with passkey
-        </button>
-      </div>
-      {error && <p style={{ color: "crimson" }}>{error}</p>}
-    </form>
+    <button type="button" onClick={() => startSignIn(params.get("next"))}>
+      Sign in
+    </button>
   );
 }
 
 function AuthCallback() {
-  const { handleSignInResult } = useAuthio();
+  const { status, handleSignInResult } = useAuthio();
   const navigate = useNavigate();
   const started = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (started.current) return;
+    // Wait for the provider's first check so it can't overwrite this sign-in.
+    // The code works once, so run once even in StrictMode.
+    if (status === "loading" || started.current) return;
     started.current = true;
-    const params = new URLSearchParams(window.location.search);
-    const accessToken = params.get("access_token");
-    if (!accessToken) {
-      setError("The sign-in callback did not include an access token.");
-      return;
-    }
-
-    void handleSignInResult({
-      accessToken,
-      refreshToken: params.get("refresh_token") ?? undefined,
-    })
-      .then(() => {
-        window.history.replaceState({}, "", "/auth/callback");
-        navigate("/dashboard", { replace: true });
+    completeSignIn()
+      .then(async ({ session, next }) => {
+        await handleSignInResult(session);
+        navigate(next, { replace: true });
       })
       .catch((err: unknown) => {
         setError(err instanceof Error ? err.message : "Sign-in failed");
       });
-  }, [handleSignInResult, navigate]);
+  }, [status, handleSignInResult, navigate]);
 
-  return error ? <p style={{ color: "crimson" }}>{error}</p> : <p>Completing sign-in…</p>;
+  if (!error) return <p>Completing sign-in…</p>;
+  return (
+    <main>
+      <p role="alert" style={{ color: "crimson" }}>
+        {error}
+      </p>
+      <SignIn />
+    </main>
+  );
 }
 
 function Dashboard() {
-  const { user } = useAuthioRequired({
-    fallback: <p>Loading...</p>,
-    redirectTo: "/sign-in",
-  });
-  if (!user) return null;
+  const { user, status } = useAuthio();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      navigate("/sign-in?next=/dashboard", { replace: true });
+    }
+  }, [status, navigate]);
+
+  if (status !== "authenticated") return <p>Loading...</p>;
   return (
     <main>
       <h2>Dashboard</h2>
-      <p>Signed in as {user.email}.</p>
+      <p>Signed in as {user?.email}.</p>
       <pre
         style={{
           background: "#f4f4f5",
