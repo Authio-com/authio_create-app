@@ -37,6 +37,8 @@ const framework = process.argv[2];
 const starter = STARTERS[framework];
 if (!starter) throw new Error(`usage: smoke.mjs <${Object.keys(STARTERS).join("|")}>`);
 
+const app = `http://localhost:${starter.port}`;
+
 // ---------------------------------------------------------------- Authio
 
 const { publicKey, privateKey } = generateKeyPairSync("ed25519");
@@ -61,7 +63,7 @@ const problems = [];
 const authio = createServer(async (req, res) => {
   const url = new URL(req.url, base);
   const cors = {
-    "access-control-allow-origin": req.headers.origin ?? "*",
+    "access-control-allow-origin": app,
     "access-control-allow-credentials": "true",
     "access-control-allow-headers": "Authorization, Content-Type, X-Authio-Project, X-Authio-Sdk",
     "access-control-allow-methods": "GET, POST, OPTIONS",
@@ -139,7 +141,6 @@ if (!starter.start) {
 
 // ------------------------------------------------------------------- run
 
-const app = `http://localhost:${starter.port}`;
 const [cmd, args] = starter.start;
 // `pnpm start` is what a host runs, and hosts pass settings in the environment.
 if (args[0] === "start") {
@@ -252,26 +253,23 @@ async function checkApi() {
 }
 
 async function checkBrowser() {
-  const { launch } = await import("puppeteer-core");
-  const chrome = await launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+  const { chromium } = await import("playwright-core");
+  const chrome = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome" });
   try {
     const page = await chrome.newPage();
     page.setDefaultTimeout(20_000);
     page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
-    const text = (t) => page.waitForFunction((s) => document.body.innerText.includes(s), {}, t);
 
     await page.goto(`${app}/dashboard`);
-    await page.waitForFunction(() => location.pathname === "/sign-in");
-    const button = await page.waitForSelector("main button, form button, button");
-    await button.click();
-    await text(`Signed in as ${USER.email}`);
-    assert.equal(new URL(page.url()).pathname, "/dashboard");
-    assert.ok(!page.url().includes("code="));
+    await page.waitForURL(`${app}/sign-in?*`);
+    await page.getByRole("button", { name: "Sign in" }).first().click();
+    await page.getByText(`Signed in as ${USER.email}`).first().waitFor();
+    assert.equal(page.url(), `${app}/dashboard`);
 
     // Someone else's finished sign-in must not work in this browser.
     const other = await fetch(`${base}/?project_id=${PROJECT}&redirect_uri=${encodeURIComponent(`${app}/auth/callback`)}&client_state_nonce=theirs`, { redirect: "manual" });
     await page.goto(other.headers.get("location"));
-    await text("didn't start in this browser");
+    await page.getByText("didn't start in this browser").waitFor();
   } finally {
     await chrome.close();
   }

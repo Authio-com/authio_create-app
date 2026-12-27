@@ -1,4 +1,5 @@
 import express from "express";
+import { rateLimit } from "express-rate-limit";
 import { Authio, AuthioError } from "@useauthio/node";
 
 const authio = new Authio({
@@ -10,6 +11,9 @@ const authio = new Authio({
 
 const app = express();
 app.use(express.json());
+// Per address, held in memory. Behind a proxy, set "trust proxy"; with several
+// servers, give it a shared store.
+app.use(rateLimit({ windowMs: 60_000, limit: 300 }));
 
 // Verify the Authio session JWT in the Authorization header.
 async function requireSession(

@@ -49,7 +49,9 @@ const stateCookie = createCookie("authio_state", {
 // Tokens issued for any other project are refused.
 const verifier = new JwtVerifier(apiUrl, apiUrl, "authio", projectId);
 
-async function verify(token: string): Promise<AuthioClaims | null> {
+async function verify(
+  token: string,
+): Promise<AuthioClaims<Record<string, unknown>> | null> {
   try {
     return await verifier.verify(token);
   } catch {

@@ -8,6 +8,7 @@ import { createAuthioMiddleware } from "@useauthio/nextjs";
 // are prefix-matched, except "/" which is exact-match only (so the
 // landing page stays public without disabling the gate for every route).
 export default createAuthioMiddleware({
+  apiUrl: process.env.NEXT_PUBLIC_AUTHIO_API_URL,
   publicPaths: ["/", "/sign-in", "/api/auth/", "/_next/", "/favicon"],
 });
 
