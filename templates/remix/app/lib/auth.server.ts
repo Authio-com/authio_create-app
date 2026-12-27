@@ -43,7 +43,7 @@ const stateCookie = createCookie("authio_state", {
   sameSite: "lax",
   path: "/",
   secure,
-  maxAge: 60 * 10,
+  maxAge: 60 * 60,
 });
 
 // Tokens issued for any other project are refused.
