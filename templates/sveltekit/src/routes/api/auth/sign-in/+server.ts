@@ -10,7 +10,7 @@ export const GET: RequestHandler = ({ url, cookies }) => {
     httpOnly: true,
     secure: url.protocol === "https:",
     sameSite: "lax",
-    maxAge: 60 * 10,
+    maxAge: 60 * 60,
   });
   throw redirect(
     303,
