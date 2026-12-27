@@ -1,13 +1,19 @@
 import express from "express";
+import { rateLimit } from "express-rate-limit";
 import { Authio, AuthioError } from "@useauthio/node";
 
 const authio = new Authio({
-  apiKey: process.env.AUTHIO_SECRET_KEY!,
-  apiUrl: process.env.AUTHIO_API_URL,
+  apiKey: process.env.AUTHIO_SECRET_KEY,
+  // Tokens issued for any other project are refused.
+  projectId: process.env.AUTHIO_PROJECT_ID,
+  jwtIssuer: process.env.AUTHIO_API_URL,
 });
 
 const app = express();
 app.use(express.json());
+// Per address, held in memory. Behind a proxy, set "trust proxy"; with several
+// servers, give it a shared store.
+app.use(rateLimit({ windowMs: 60_000, limit: 300 }));
 
 // Verify the Authio session JWT in the Authorization header.
 async function requireSession(
@@ -35,7 +41,7 @@ app.get("/me", requireSession, async (req, res) => {
   res.json(session);
 });
 
-app.get("/me/memberships", requireSession, async (req, res) => {
+app.get("/me/memberships", requireSession, async (req, res, next) => {
   const session = (req as any).session;
   try {
     const memberships = await authio.users.listMemberships(session.userId);
@@ -44,7 +50,7 @@ app.get("/me/memberships", requireSession, async (req, res) => {
     if (err instanceof AuthioError) {
       return res.status(err.status).json({ code: err.code, message: err.message });
     }
-    throw err;
+    next(err);
   }
 });
 

@@ -8,9 +8,8 @@
     "start": "next start"
   },
   "dependencies": {
-    "@useauthio/nextjs": "^0.4.4",
-    "@useauthio/react": "^0.2.4",
-    "@useauthio/node": "^0.2.0",
+    "@useauthio/nextjs": "^0.8.1",
+    "@useauthio/react": "^0.3.1",
     "next": "^15.0.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
@@ -21,5 +20,7 @@
     "@types/react-dom": "^18.3.1",
     "typescript": "^5.6.3"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

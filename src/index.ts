@@ -1,6 +1,7 @@
 import { execSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join, relative } from "node:path";
 import prompts from "prompts";
@@ -26,15 +27,28 @@ const FRAMEWORKS: { id: Framework; label: string; hint: string }[] = [
   { id: "remix", label: "Remix", hint: "React + loaders/actions" },
   { id: "express", label: "Express", hint: "Classic Node API" },
   { id: "hono", label: "Hono", hint: "Edge-friendly Node API" },
-  { id: "laravel", label: "Laravel 11", hint: "PHP 8.2+" },
+  { id: "laravel", label: "Laravel 12", hint: "PHP 8.2+" },
   { id: "rails", label: "Rails 7.1", hint: "Ruby 3.2+" },
   { id: "skip", label: "Skip — just install the SDKs", hint: "Bring your own framework" },
 ];
 
+const PROJECT_ID_PLACEHOLDER = "proj_REPLACE_ME";
+
+// Where each starter's dev server receives a finished sign-in. Authio only
+// returns people to addresses the project allows.
+const CALLBACK_URLS: Partial<Record<Framework, string>> = {
+  nextjs: "http://localhost:3000/api/auth/callback",
+  "react-vite": "http://localhost:5173/auth/callback",
+  "vue-vite": "http://localhost:5173/auth/callback",
+  sveltekit: "http://localhost:5173/api/auth/callback",
+  remix: "http://localhost:3000/auth/callback",
+  laravel: "http://localhost:8000/auth/callback",
+  rails: "http://localhost:3000/auth/callback",
+};
+
 interface CliArgs {
   name?: string;
   framework?: Framework;
-  publishableKey?: string;
   projectId?: string;
   yes?: boolean;
   skipPrechecks?: boolean;
@@ -49,9 +63,7 @@ function parseArgs(argv: string[]): CliArgs {
     } else if (arg.startsWith("--framework=")) {
       out.framework = arg.slice("--framework=".length) as Framework;
     } else if (arg === "--publishable-key" && argv[i + 1]) {
-      out.publishableKey = argv[++i];
-    } else if (arg.startsWith("--publishable-key=")) {
-      out.publishableKey = arg.slice("--publishable-key=".length);
+      i++; // Accepted for older scripts. No starter needs one.
     } else if (arg === "--project-id" && argv[i + 1]) {
       out.projectId = argv[++i];
     } else if (arg.startsWith("--project-id=")) {
@@ -149,44 +161,18 @@ export async function run(argv: string[]): Promise<void> {
     }
   }
 
-  let publishableKey = args.publishableKey;
-  if (!publishableKey && !args.yes) {
-    const r = await prompts({
-      type: "text",
-      name: "key",
-      message: "Authio publishable key (pk_live_… or pk_test_…)",
-      initial: "pk_test_PLACEHOLDER",
-      hint: "Press Enter to use a placeholder; replace later in .env.local",
-    });
-    publishableKey = (r.key as string | undefined) ?? "pk_test_PLACEHOLDER";
-  } else if (!publishableKey) {
-    publishableKey = "pk_test_PLACEHOLDER";
-  }
-
-  // SPA-shaped templates (react-vite / vue-vite) need a project ID rather
-  // than a publishable key — they hit auth-core directly via CORS and
-  // identify themselves through the X-Authio-Project header. If the user
-  // didn't pass --project-id, prompt for one inline.
-  let projectId = args.projectId;
-  if (
-    (framework === "react-vite" || framework === "vue-vite") &&
-    !projectId &&
-    !args.yes
-  ) {
+  let projectId = args.projectId?.trim();
+  if (!projectId && !args.yes) {
     const r = await prompts({
       type: "text",
       name: "id",
       message: "Authio project ID (proj_…)",
-      initial: "proj_REPLACE_ME",
-      hint: "Press Enter to use a placeholder; replace later in .env.local",
+      initial: PROJECT_ID_PLACEHOLDER,
+      hint: "Press Enter to use a placeholder; replace later in .env",
     });
-    projectId = (r.id as string | undefined) ?? "proj_REPLACE_ME";
-  } else if (
-    (framework === "react-vite" || framework === "vue-vite") &&
-    !projectId
-  ) {
-    projectId = "proj_REPLACE_ME";
+    projectId = (r.id as string | undefined)?.trim();
   }
+  projectId ||= PROJECT_ID_PLACEHOLDER;
 
   console.log();
   console.log(kleur.dim(`  Scaffolding ${kleur.bold(framework)} app at ${kleur.bold(projectName)}...`));
@@ -197,11 +183,11 @@ export async function run(argv: string[]): Promise<void> {
 
   await copyTemplate(templateRoot, targetDir, {
     "%PROJECT_NAME%": projectName,
-    "%PROJECT_ID%": projectId ?? args.projectId ?? "",
-    "%AUTHIO_PUBLISHABLE_KEY%": publishableKey,
-    "%AUTHIO_API_URL%": "https://auth-api.authio.com",
-    "%AUTHIO_MGMT_API_URL%": "https://api.authio.com",
+    "%PROJECT_ID%": projectId,
+    "%AUTHIO_API_URL%": "https://identity.authio.com",
+    "%AUTHIO_SIGN_IN_URL%": "https://lobby.authio.com",
   });
+  await writeEnvFile(targetDir);
 
   console.log();
   console.log(kleur.green("  ✓ done"));
@@ -211,14 +197,22 @@ export async function run(argv: string[]): Promise<void> {
   console.log(`    ${kleur.cyan("cd")} ${projectName}`);
   printNextSteps(framework);
 
-  if (publishableKey === "pk_test_PLACEHOLDER") {
-    console.log();
+  console.log();
+  if (projectId === PROJECT_ID_PLACEHOLDER) {
     console.log(
-      `    ${kleur.yellow("→")} Replace ${kleur.bold("AUTHIO_PUBLISHABLE_KEY")} in .env / .env.local`,
+      `    ${kleur.yellow("→")} Put your project ID in ${kleur.bold(".env")}. Find it at ${kleur.cyan("https://dashboard.authio.com")}`,
     );
+  }
+  const callback = CALLBACK_URLS[framework];
+  if (callback) {
     console.log(
-      `    ${kleur.yellow("→")} Mint a publishable key in the dashboard at ${kleur.cyan("https://dashboard.authio.com/keys")}`,
+      `    ${kleur.yellow("→")} Allow ${kleur.bold(callback)} at ${kleur.cyan("https://dashboard.authio.com/developer/redirects")}`,
     );
+    if (framework === "react-vite" || framework === "vue-vite") {
+      console.log(
+        `    ${kleur.yellow("→")} Allow ${kleur.bold(new URL(callback).origin)} at ${kleur.cyan("https://dashboard.authio.com/developer/origins")}`,
+      );
+    }
   }
   console.log();
   console.log(`    ${kleur.dim("Docs:")} ${kleur.cyan("https://docs.authio.com")}`);
@@ -239,12 +233,11 @@ function printNextSteps(framework: Framework): void {
       break;
     case "laravel":
       console.log(`    ${kleur.cyan("composer install")}`);
-      console.log(`    ${kleur.cyan("cp .env.example .env && php artisan key:generate")}`);
+      console.log(`    ${kleur.cyan("php artisan key:generate")}`);
       console.log(`    ${kleur.cyan("php artisan serve")}`);
       break;
     case "rails":
       console.log(`    ${kleur.cyan("bundle install")}`);
-      console.log(`    ${kleur.cyan("cp .env.example .env")}`);
       console.log(`    ${kleur.cyan("bin/rails server")}`);
       break;
     case "skip":
@@ -330,6 +323,18 @@ function tryExec(cmd: string): string | null {
   }
 }
 
+/**
+ * Write a ready-to-use .env next to .env.example. The copy is ignored by git,
+ * so it can hold real secrets; each GENERATE_ME becomes a random one.
+ */
+async function writeEnvFile(dir: string): Promise<void> {
+  const example = await readFile(join(dir, ".env.example"), "utf-8");
+  const env = example.replaceAll("GENERATE_ME", () =>
+    randomBytes(64).toString("hex"),
+  );
+  await writeFile(join(dir, ".env"), env, { encoding: "utf-8", mode: 0o600 });
+}
+
 interface Substitutions {
   [token: string]: string;
 }
@@ -360,6 +365,8 @@ async function copyTemplate(
       contents = contents.split(token).join(value);
     }
     await writeFile(dstPath, contents, "utf-8");
+    // Keep bin/rails and artisan runnable.
+    if (stats.mode & 0o100) await chmod(dstPath, 0o755);
     process.stdout.write(`    ${kleur.dim("created ")}${relative(process.cwd(), dstPath)}\n`);
   }
 }

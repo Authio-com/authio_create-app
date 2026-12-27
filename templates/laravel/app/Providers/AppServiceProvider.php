@@ -11,9 +11,10 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(Authio::class, function () {
             return new Authio([
-                'api_key' => env('AUTHIO_SECRET_KEY', ''),
-                'api_url' => env('AUTHIO_API_URL', 'https://api.authio.com'),
-                'publishable_key' => env('AUTHIO_PUBLISHABLE_KEY', ''),
+                // Tokens issued for any other project are refused.
+                'project_id' => config('authio.project_id'),
+                'api_url' => config('authio.api_url'),
+                'api_key' => config('authio.secret_key'),
             ]);
         });
     }

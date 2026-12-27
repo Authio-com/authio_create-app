@@ -1,8 +1,8 @@
 import { createAuthioCallbackHandler } from "@useauthio/nextjs/server";
 import { type NextRequest, NextResponse } from "next/server";
 
-// Receives ?access_token=…&refresh_token=… from the Authio hosted
-// sign-in flow, persists them as cookies, and redirects to /dashboard.
+// Receives a one-time code from the Authio hosted sign-in page, swaps it for
+// tokens, stores them as cookies, and redirects to /dashboard.
 const completeCallback = createAuthioCallbackHandler({
   apiUrl: process.env.NEXT_PUBLIC_AUTHIO_API_URL,
   signedInRedirect: "/dashboard",

@@ -21,14 +21,14 @@
     <h1>Welcome to %PROJECT_NAME%</h1>
     <p>This Laravel starter is wired to Authio.</p>
     @if ($session)
-        <p>
+        <div>
             Signed in as <code>{{ $session->userId }}</code> ·
             <a href="/dashboard">Dashboard</a> ·
             <form method="POST" action="/auth/sign-out" style="display: inline;">
                 @csrf
                 <button type="submit">Sign out</button>
             </form>
-        </p>
+        </div>
     @else
         <ul>
             <li><a href="/auth/sign-in">Sign in</a></li>

@@ -9,8 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@useauthio/react": "^0.2.4",
-    "@useauthio/node": "^0.2.0",
+    "@useauthio/react": "^0.3.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.28.0"
@@ -22,5 +21,7 @@
     "typescript": "^5.6.3",
     "vite": "^5.4.10"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

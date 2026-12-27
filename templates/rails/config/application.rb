@@ -15,7 +15,5 @@ module App
       secure: Rails.env.production?,
       same_site: :lax,
       httponly: true
-    config.middleware.use ActionDispatch::Cookies
-    config.middleware.use config.session_store, config.session_options
   end
 end

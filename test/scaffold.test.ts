@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, statSync, existsSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,16 +24,15 @@ describe("create-authio-app", () => {
       "demo-app",
       "--framework",
       "nextjs",
-      "--publishable-key",
-      "pk_test_xyz",
+      "--project-id",
+      "proj_demo",
       "--yes",
     ]);
     const appDir = join(workdir, "demo-app");
     expect(statSync(appDir).isDirectory()).toBe(true);
 
     const env = readFileSync(join(appDir, ".env.example"), "utf-8");
-    expect(env).toContain("NEXT_PUBLIC_AUTHIO_PUBLISHABLE_KEY=pk_test_xyz");
-    expect(env).not.toContain("%AUTHIO_PUBLISHABLE_KEY%");
+    expect(env).toContain("AUTHIO_PROJECT_ID=proj_demo");
 
     const pkg = JSON.parse(readFileSync(join(appDir, "package.json"), "utf-8"));
     expect(pkg.name).toBe("demo-app");
@@ -94,8 +93,8 @@ describe("create-authio-app", () => {
       "demo-express",
       "--framework",
       "express",
-      "--publishable-key",
-      "pk_test_xyz",
+      "--project-id",
+      "proj_demo",
       "--yes",
     ]);
     const dir = join(workdir, "demo-express");
@@ -110,8 +109,6 @@ describe("create-authio-app", () => {
       "demo-react",
       "--framework",
       "react-vite",
-      "--publishable-key",
-      "pk_test_react",
       "--project-id",
       "proj_react",
       "--yes",
@@ -121,9 +118,7 @@ describe("create-authio-app", () => {
       "utf-8",
     );
     expect(app).toContain('path="/auth/callback"');
-    expect(app).toContain("handleSignInResult(result)");
-    expect(app).toContain("params.get(\"access_token\")");
-    expect(app).toContain("navigate(\"/dashboard\", { replace: true })");
+    expect(app).toContain("handleSignInResult(session)");
   });
 
   it("scaffolds a Hono app", async () => {
@@ -131,8 +126,8 @@ describe("create-authio-app", () => {
       "demo-hono",
       "--framework",
       "hono",
-      "--publishable-key",
-      "pk_test_xyz",
+      "--project-id",
+      "proj_demo",
       "--yes",
     ]);
     const dir = join(workdir, "demo-hono");
@@ -146,16 +141,15 @@ describe("create-authio-app", () => {
       "demo-sveltekit",
       "--framework",
       "sveltekit",
-      "--publishable-key",
-      "pk_test_svelte",
+      "--project-id",
+      "proj_demo",
       "--yes",
     ]);
     const dir = join(workdir, "demo-sveltekit");
     expect(statSync(dir).isDirectory()).toBe(true);
 
     const env = readFileSync(join(dir, ".env.example"), "utf-8");
-    expect(env).toContain("PUBLIC_AUTHIO_PUBLISHABLE_KEY=pk_test_svelte");
-    expect(env).not.toContain("%AUTHIO_PUBLISHABLE_KEY%");
+    expect(env).toContain("AUTHIO_PROJECT_ID=proj_demo");
 
     const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf-8"));
     expect(pkg.name).toBe("demo-sveltekit");
@@ -164,17 +158,14 @@ describe("create-authio-app", () => {
     expect(pkg.devDependencies["@sveltejs/kit"]).toBeDefined();
 
     const hooks = readFileSync(join(dir, "src", "hooks.server.ts"), "utf-8");
-    expect(hooks).toContain("verifySessionCookie");
-    expect(hooks).toContain("authio_session");
+    expect(hooks).toContain("verifyToken");
 
     const callback = readFileSync(
       join(dir, "src", "routes", "api", "auth", "callback", "+server.ts"),
       "utf-8",
     );
-    expect(callback).toContain("access_token");
-    expect(callback).toContain("cookies.set");
+    expect(callback).toContain("exchangeCode");
     expect(callback).toContain("safeRedirectPath");
-    expect(callback).toContain('value.startsWith("//")');
 
     const dashboard = readFileSync(
       join(dir, "src", "routes", "dashboard", "+page.server.ts"),
@@ -190,20 +181,19 @@ describe("create-authio-app", () => {
       "demo-remix",
       "--framework",
       "remix",
-      "--publishable-key",
-      "pk_test_remix",
+      "--project-id",
+      "proj_demo",
       "--yes",
     ]);
     const dir = join(workdir, "demo-remix");
     expect(statSync(dir).isDirectory()).toBe(true);
 
     const env = readFileSync(join(dir, ".env.example"), "utf-8");
-    expect(env).toContain("AUTHIO_PUBLISHABLE_KEY=pk_test_remix");
+    expect(env).toContain("AUTHIO_PROJECT_ID=proj_demo");
 
     const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf-8"));
     expect(pkg.dependencies["@remix-run/node"]).toBeDefined();
     expect(pkg.dependencies["@useauthio/node"]).toBeDefined();
-    expect(pkg.dependencies["@useauthio/react"]).toBeDefined();
 
     const auth = readFileSync(
       join(dir, "app", "lib", "auth.server.ts"),
@@ -222,9 +212,7 @@ describe("create-authio-app", () => {
       join(dir, "app", "routes", "auth.callback.tsx"),
       "utf-8",
     );
-    expect(callback).toContain("access_token");
-    expect(callback).toContain("safeRedirectPath");
-    expect(callback).toContain('value.startsWith("//")');
+    expect(callback).toContain("completeSignIn");
 
     expect(statSync(join(dir, ".gitignore")).isFile()).toBe(true);
   });
@@ -234,8 +222,8 @@ describe("create-authio-app", () => {
       "demo-laravel",
       "--framework",
       "laravel",
-      "--publishable-key",
-      "pk_test_laravel",
+      "--project-id",
+      "proj_demo",
       "--yes",
       "--skip-prechecks",
     ]);
@@ -251,7 +239,7 @@ describe("create-authio-app", () => {
 
     const env = readFileSync(join(dir, ".env.example"), "utf-8");
     expect(env).toContain("APP_NAME=demo-laravel");
-    expect(env).toContain("AUTHIO_PUBLISHABLE_KEY=pk_test_laravel");
+    expect(env).toContain("AUTHIO_PROJECT_ID=proj_demo");
 
     const middleware = readFileSync(
       join(dir, "app", "Http", "Middleware", "AuthenticateWithAuthio.php"),
@@ -268,7 +256,7 @@ describe("create-authio-app", () => {
       join(dir, "resources", "views", "auth", "sign-in.blade.php"),
       "utf-8",
     );
-    expect(signIn).toContain("magic-link/start");
+    expect(signIn).toContain("auth.start");
 
     const callback = readFileSync(
       join(dir, "app", "Http", "Controllers", "AuthController.php"),
@@ -285,8 +273,8 @@ describe("create-authio-app", () => {
       "demo-rails",
       "--framework",
       "rails",
-      "--publishable-key",
-      "pk_test_rails",
+      "--project-id",
+      "proj_demo",
       "--yes",
       "--skip-prechecks",
     ]);
@@ -298,7 +286,7 @@ describe("create-authio-app", () => {
     expect(gemfile).toContain('gem "authio"');
 
     const env = readFileSync(join(dir, ".env.example"), "utf-8");
-    expect(env).toContain("AUTHIO_PUBLISHABLE_KEY=pk_test_rails");
+    expect(env).toContain("AUTHIO_PROJECT_ID=proj_demo");
 
     const concern = readFileSync(
       join(
@@ -322,7 +310,7 @@ describe("create-authio-app", () => {
       join(dir, "app", "controllers", "sessions_controller.rb"),
       "utf-8",
     );
-    expect(sessions).toContain("access_token");
+    expect(sessions).toContain("exchange_code");
     expect(sessions).toContain("cookies[:authio_session]");
     expect(sessions).toContain("safe_redirect_path");
     expect(sessions).toContain('candidate.start_with?("//")');
@@ -334,7 +322,7 @@ describe("create-authio-app", () => {
     await run([
       "demo-eq",
       "--framework=sveltekit",
-      "--publishable-key=pk_test_eq",
+      "--project-id=proj_eq",
       "--yes",
     ]);
     const dir = join(workdir, "demo-eq");
@@ -361,13 +349,56 @@ describe("create-authio-app", () => {
       "demo-skip",
       "--framework",
       "skip",
-      "--publishable-key",
-      "pk_test_xyz",
+      "--project-id",
+      "proj_demo",
       "--yes",
     ]);
     const dir = join(workdir, "demo-skip");
     const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf-8"));
     expect(pkg.dependencies["@useauthio/node"]).toBeDefined();
     expect(pkg.dependencies["@useauthio/react"]).toBeDefined();
+  });
+
+  const FRAMEWORKS = [
+    "nextjs", "react-vite", "vue-vite", "sveltekit", "remix",
+    "express", "hono", "laravel", "rails", "skip",
+  ];
+
+  function files(dir: string): string[] {
+    return readdirSync(dir, { recursive: true, withFileTypes: true })
+      .filter((f) => f.isFile())
+      .map((f) => join(f.parentPath, f.name));
+  }
+
+  it.each(FRAMEWORKS)("%s speaks the sign-in contract auth-core serves", async (framework) => {
+    await run(["app", "--framework", framework, "--project-id", "proj_demo", "--yes", "--skip-prechecks"]);
+    const dir = join(workdir, "app");
+    for (const file of files(dir)) {
+      const text = readFileSync(file, "utf-8");
+      expect(text, file).not.toMatch(/%(AUTHIO|PROJECT)_\w+%/);
+      // Retired: no such route or header, and tokens never arrive in a URL.
+      expect(text, file).not.toMatch(/magic-link\/start|x-publishable-key|PUBLISHABLE_KEY/i);
+      expect(text, file).not.toMatch(/get\("access_token"\)|query\('access_token'\)|params\[:access_token\]/);
+      // The management hosts do not serve sign-in or the signing keys.
+      expect(text, file).not.toMatch(/https:\/\/(api|auth-api|auth)\.authio\.com/);
+    }
+    // Ready to run: no copying, and no shared secrets.
+    const env = readFileSync(join(dir, ".env"), "utf-8");
+    expect(env).toContain("PROJECT_ID=proj_demo");
+    expect(env).not.toContain("GENERATE_ME");
+    expect(readFileSync(join(dir, ".gitignore"), "utf-8")).toMatch(/^\.env$/m);
+  });
+
+  it("gives every app its own secrets", async () => {
+    const secret = async (name: string) => {
+      await run([name, "--framework", "remix", "--yes"]);
+      return /SESSION_SECRET=(\w{128})/.exec(readFileSync(join(workdir, name, ".env"), "utf-8"))![1];
+    };
+    expect(await secret("one")).not.toBe(await secret("two"));
+  });
+
+  it("keeps scripts runnable", async () => {
+    await run(["app", "--framework", "rails", "--yes", "--skip-prechecks"]);
+    expect(statSync(join(workdir, "app", "bin", "rails")).mode & 0o100).toBe(0o100);
   });
 });

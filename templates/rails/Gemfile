@@ -4,8 +4,7 @@ ruby "~> 3.2"
 
 gem "rails", "~> 7.1.0"
 gem "puma", "~> 7.2", ">= 7.2.1"
-gem "authio", "~> 0.1"
-gem "sprockets-rails", require: "sprockets/railtie"
+gem "authio", "~> 0.4"
 gem "bootsnap", require: false
 gem "dotenv-rails", groups: [:development, :test]
 

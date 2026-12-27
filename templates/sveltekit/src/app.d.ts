@@ -1,9 +1,9 @@
-import type { Session } from "@useauthio/node";
+import type { AuthioServerSession } from "@useauthio/svelte/server";
 
 declare global {
   namespace App {
     interface Locals {
-      session: Session | null;
+      session: AuthioServerSession | null;
     }
   }
 }

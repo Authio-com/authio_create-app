@@ -6,7 +6,7 @@ Hono + Authio starter. Bearer-token verification on `/me` and `/me/memberships`.
 
 ```bash
 pnpm install
-cp .env.example .env
+# put your project ID and secret key in .env
 pnpm dev
 ```
 

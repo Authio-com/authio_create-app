@@ -11,7 +11,7 @@ module AuthioAuthentication
     token = cookies[:authio_session]
     @authio_session = token.present? ? Authio::Client.default.verify_token(token) : nil
     unless @authio_session
-      redirect_to "/auth/sign-in?redirect_url=#{CGI.escape(request.fullpath)}" and return
+      redirect_to "/auth/sign-in?next=#{CGI.escape(request.fullpath)}" and return
     end
   end
 

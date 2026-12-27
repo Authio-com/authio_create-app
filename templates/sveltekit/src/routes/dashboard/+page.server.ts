@@ -5,7 +5,7 @@ export const load: PageServerLoad = ({ locals, url }) => {
   if (!locals.session) {
     throw redirect(
       303,
-      `/sign-in?redirect_url=${encodeURIComponent(url.pathname)}`,
+      `/sign-in?next=${encodeURIComponent(url.pathname)}`,
     );
   }
   return { session: locals.session };
