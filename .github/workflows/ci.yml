@@ -24,3 +24,9 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      # npm drops package.json entries it dislikes and publishes anyway. That
+      # once would have removed the create-authio-app command.
+      - name: npm publishes the package as written
+        run: |
+          npx -y npm@latest publish --dry-run --ignore-scripts --access public 2>&1 | tee publish.log
+          ! grep -q "auto-corrected" publish.log

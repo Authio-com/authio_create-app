@@ -1,11 +1,11 @@
 {
   "name": "create-authio-app",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Scaffold a working app pre-wired to Authio for passwordless, multi-org auth.",
   "license": "MIT",
   "type": "module",
   "bin": {
-    "create-authio-app": "./bin/create-authio-app.js"
+    "create-authio-app": "bin/create-authio-app.js"
   },
   "files": [
     "bin",
@@ -40,7 +40,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/authio-com/authio_create-app.git"
+    "url": "git+https://github.com/Authio-com/authio_create-app.git"
   },
   "keywords": [
     "authio",
