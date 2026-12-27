@@ -1,5 +1,6 @@
 import { writable, type Writable } from "svelte/store";
-import type { Session } from "@useauthio/node";
+
+type Session = NonNullable<App.Locals["session"]>;
 
 export interface AuthioUserStore {
   isLoaded: boolean;

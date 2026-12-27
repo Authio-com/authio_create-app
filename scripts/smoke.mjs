@@ -261,7 +261,7 @@ async function checkBrowser() {
     page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
 
     await page.goto(`${app}/dashboard`);
-    await page.waitForURL(`${app}/sign-in?*`);
+    await page.waitForURL((url) => url.pathname === "/sign-in");
     await page.getByRole("button", { name: "Sign in" }).first().click();
     await page.getByText(`Signed in as ${USER.email}`).first().waitFor();
     assert.equal(page.url(), `${app}/dashboard`);
