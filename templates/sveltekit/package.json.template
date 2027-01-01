@@ -10,8 +10,8 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
-    "@useauthio/svelte": "^0.2.3",
-    "@useauthio/node": "^0.7.1"
+    "@useauthio/svelte": "^0.3.0",
+    "@useauthio/node": "^0.8.0"
   },
   "devDependencies": {
     "@sveltejs/adapter-auto": "^3.3.1",

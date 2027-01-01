@@ -9,7 +9,7 @@
     "start": "node dist/server.js"
   },
   "dependencies": {
-    "@useauthio/node": "^0.7.1",
+    "@useauthio/node": "^0.8.0",
     "@hono/node-server": "^1.13.7",
     "hono": "^4.6.10"
   },
