@@ -101,6 +101,7 @@ describe("create-authio-app", () => {
     const server = readFileSync(join(dir, "server.ts"), "utf-8");
     expect(server).toContain("import express");
     expect(server).toContain("authio.sessions.verify");
+    expect(server).toContain("projectId: process.env.AUTHIO_PROJECT_ID");
     expect(server).toContain("demo-express");
   });
 
@@ -246,6 +247,13 @@ describe("create-authio-app", () => {
       "utf-8",
     );
     expect(middleware).toContain("$this->authio->verifyToken");
+
+    const provider = readFileSync(
+      join(dir, "app", "Providers", "AppServiceProvider.php"),
+      "utf-8",
+    );
+    expect(provider).toContain("AUTHIO_PROJECT_ID");
+    expect(provider).toContain("throw new \\RuntimeException");
 
     const routes = readFileSync(join(dir, "routes", "web.php"), "utf-8");
     expect(routes).toContain("/dashboard");

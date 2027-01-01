@@ -8,7 +8,7 @@
     "start": "next start"
   },
   "dependencies": {
-    "@useauthio/nextjs": "^0.9.1",
+    "@useauthio/nextjs": "^0.10.0",
     "@useauthio/react": "^0.3.1",
     "next": "^15.0.3",
     "react": "^18.3.1",
